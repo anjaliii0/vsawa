@@ -1,0 +1,526 @@
+/* Dashboard Container */
+.dashboard-container {
+  padding: 24px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #050a17 0%, #0a0d13 100%);
+  min-height: 100vh;
+}
+
+/* Header Section */
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 60px;
+}
+
+.header-content {
+  flex: 1;
+}
+
+.header-content h1 {
+  font-size: 38px;
+  font-weight: 700;
+  margin-bottom: 15px;
+  line-height: 1.2;
+
+  color: white;
+  background-clip: text;
+}
+
+
+.header-content p {
+  color: #94a3b8;
+  font-size: 16px;
+  margin: 0;
+}
+
+/* Header Actions (Buttons) */
+.header-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.action-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.new-scan-btn {
+  background: linear-gradient(135deg, #00f2fe 0%, #4facfe 50%);
+  color: white;
+}
+
+.new-scan-btn:hover {
+  background: linear-gradient(135deg, #00d4e0 0%, #3d9ce0 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(0, 242, 254, 0.3);
+}
+
+.view-report-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #00f2fe;
+  border: 1px solid rgba(0, 242, 254, 0.3);
+}
+
+.view-report-btn:hover {
+  background: rgba(0, 242, 254, 0.1);
+  border-color: rgba(0, 242, 254, 0.5);
+}
+
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-bottom: 60px;
+}
+
+.stat-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+
+  box-shadow:
+    0 0 0 1px rgba(0, 242, 254, 0.08),
+    0 6px 16px rgba(0, 242, 254, 0.08);
+}
+
+
+
+.cyber-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.cyber-glow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 242, 254, 0.5), transparent);
+}
+
+.stat-card-content {
+  position: relative;
+  z-index: 1;
+}
+
+.stat-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.stat-text {
+  flex: 1;
+}
+
+.stat-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin: 0 0 12px 0;
+}
+
+.stat-value {
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 0 12px 0;
+  line-height: 1;
+}
+
+.stat-value.total-scans {
+  color: #f1f5f9; /* white/slate-100 */
+}
+
+.stat-value.vulnerabilities {
+  color: #f87171; /* red-400 */
+}
+
+.stat-value.security-score {
+  color: #4ade80; /* green-400 */
+}
+
+.stat-value.scan-time {
+  color: #60a5fa; /* blue-400 */
+}
+
+.stat-note {
+  font-size: 12px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-note.green {
+  color: #4ade80; /* green-400 */
+}
+
+.stat-note.red {
+  color: #f87171; /* red-400 */
+}
+
+.stat-note.blue {
+  color: #60a5fa; /* blue-400 */
+}
+
+.stat-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.stat-icon-container {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 12px;
+  flex-shrink: 0;
+}
+
+.stat-icon-container.blue {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.stat-icon-container.red {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+.stat-icon-container.green {
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+.icon-large {
+  width: 24px;
+  height: 24px;
+}
+
+.stat-icon-container.blue .icon-large {
+  color: #60a5fa; /* blue-400 */
+}
+
+.stat-icon-container.red .icon-large {
+  color: #f87171; /* red-400 */
+}
+
+.stat-icon-container.green .icon-large {
+  color: #4ade80; /* green-400 */
+}
+
+/* Rest of the CSS remains the same from previous version */
+.dashboard-content {
+  display: flex;
+  gap: 30px;
+  align-items: flex-start;
+}
+
+.charts-column {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 55px;
+}
+
+.activity-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  min-width: 350px;
+}
+
+.chart-card {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+
+  box-shadow:
+    0 2px 6px rgba(68, 174, 232, 0.25);
+}
+
+
+.chart-card h5 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #00f2fe;
+  margin-bottom: 20px;
+}
+
+.chart-container {
+  height: 300px;
+  width: 100%;
+}
+
+.activity-card {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+
+  box-shadow:
+    0 2px 6px rgba(68, 174, 232, 0.25);
+}
+
+
+.activity-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.activity-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+.activity-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.activity-icon.warning {
+  color: #f59e0b;
+}
+
+.activity-subtitle {
+  font-size: 14px;
+  color: #94a3b8;
+  margin-bottom: 20px;
+}
+
+.view-all-btn {
+  font-size: 14px;
+  color: #00f2fe;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-left: auto;
+  transition: color 0.2s;
+}
+
+.view-all-btn:hover {
+  color: #4facfe;
+}
+
+.threats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.threat-item {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.threat-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.threat-icon {
+  width: 20px;
+  height: 20px;
+  color: #ef4444;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.threat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.threat-info h4 {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+
+.threat-info p {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.threat-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tag {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.tag.critical {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.confidence {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.scans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scan-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+
+.scan-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.scan-icon svg {
+  width: 20px;
+  height: 20px;
+  color: #94a3b8;
+}
+
+.scan-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-date {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.scan-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.status.completed {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.vuln-count {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+@media (max-width: 1200px) {
+  .dashboard-content {
+    flex-direction: column;
+  }
+  
+  .charts-column,
+  .activity-column {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .dashboard-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  
+  .dashboard-content {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .chart-card {
+    padding: 16px;
+  }
+  
+  .activity-card {
+    padding: 16px;
+  }
+}
