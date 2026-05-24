@@ -2,7 +2,7 @@ import os
 import time
 import requests
 
-ZAP_BASE = os.environ.get("ZAP_BASEURL", "http://zap:8080")
+ZAP_BASE = os.environ.get("ZAP_BASE_URL", "http://localhost:8080")
 
 _session = requests.Session()
 
@@ -43,6 +43,10 @@ def spider_status(scan_id: str) -> int:
     return int(j.get("status", 0))
 
 
+def spider_stop(scan_id: str):
+    return _get("/JSON/spider/action/stop/", params={"scanId": scan_id})
+
+
 def ascan_scan(url: str) -> str:
     j = _get("/JSON/ascan/action/scan/", params={"url": url})
     aid = str(j.get("scan", "")).strip()
@@ -54,6 +58,10 @@ def ascan_scan(url: str) -> str:
 def ascan_status(scan_id: str) -> int:
     j = _get("/JSON/ascan/view/status/", params={"scanId": scan_id})
     return int(j.get("status", 0))
+
+
+def ascan_stop(scan_id: str):
+    return _get("/JSON/ascan/action/stop/", params={"scanId": scan_id})
 
 
 def fetch_alerts(baseurl: str, start=0, count=5000):

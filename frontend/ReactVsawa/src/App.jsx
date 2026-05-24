@@ -1,199 +1,182 @@
 import React, { useState } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import ScanPage from './components/ScanPage.jsx';
 import ReportsPage from './components/ReportsPage.jsx';
-import NotFoundPage from './components/NotFoundPage.jsx';
 import AuthPage from './components/AuthPage.jsx';
-import ProfilePage from './components/ProfilePage.jsx'
-import VulnerabilityDB from './components/VulnerabilityDB.jsx'
-
+import ProfilePage from './components/ProfilePage.jsx';
+import VulnerabilityDB from './components/VulnerabilityDB.jsx';
+import FloatingChatbot from "./components/FloatingChatbot";
 
 const App = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);``
-  const [currentPage, setCurrentPage] = useState('dashboard');
-
-  const renderPage = () => {
-  switch (currentPage) {
-    case "dashboard":
-      return <Dashboard setCurrentPage={setCurrentPage} />;
-
-    case "scan":
-      return <ScanPage />;
-
-    case "reports":
-      return <ReportsPage />;
-
-    case "profile":
-      return <ProfilePage />;
-      
-      case "vulnerability":
-      return <VulnerabilityDB />;
-
-    default:
-      return (
-        <div className="flex-1 flex items-center justify-center text-gray-400">
-          Page not found
-        </div>
-      );
-  }
-};
-
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // If not logged in, show AuthPage only
   if (!isLoggedIn) {
     return <AuthPage setIsLoggedIn={setIsLoggedIn} />;
   }
 
-  // If logged in, show your ORIGINAL dashboard structure and CSS
   return (
     <>
       <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-      <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
-      
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
       <style>{`
-        /* YOUR ORIGINAL CSS - UNTOUCHED */
-        body { margin: 0; font-family: 'Poppins', sans-serif; background: #0b0f1a; color: white; }
-        .d-flex { min-height: 100vh; display: flex; }
-        .sidebar { width: 240px; background: #000; display: flex; flex-direction: column; border-right: 1px solid #1f2933; }
-        .sidebar-header { padding: 15px; font-size: 18px; font-weight: 600; color: #00f2fe; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #1f2933; }
-        .menu-item { padding: 10px 15px; display: flex; gap: 10px; cursor: pointer; color: #cbd5e1; transition: .3s; }
-        .menu-item:hover { background: #111827; color: #00f2fe; }
-        .menu-item.active { background: linear-gradient(135deg, #00f2fe, #4facfe); color: black; }
-        .metrics-section { border-top: 1px solid #1f2933; margin-top: auto; }
-        .metric-box { background: #111; margin: 8px; padding: 8px; border-radius: 8px; text-align: center; font-size: 13px; }
-        .right-panel { flex: 1; padding: 15px; display: flex; flex-direction: column; gap: 20px; }
-        .right-top-card { background: #111; padding: 20px; border-radius: 12px; }
-        .options { display: flex; gap: 15px; flex-wrap: wrap; }
-        .option-card { flex: 1; min-width: 200px; background: #1b1f2a; padding: 15px; border-radius: 10px; text-align: center; cursor: pointer; transition: .3s; }
-        .option-card:hover { background: linear-gradient(135deg, #00f2fe, #4facfe); color: black; transform: translateY(-4px); }
-        .right-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-        .stat-card { background: #111; padding: 18px; border-radius: 12px; text-align: center; }
-        .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
-        .chart-card { background: #111; padding: 18px; border-radius: 12px; transition: .3s; border: 1px solid transparent; }
-        .chart-card:hover { border: 1px solid #00f2fe; box-shadow: 0 0 20px rgba(0, 242, 254, .4); }
-        .activity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
-        .activity-card { background: #111; padding: 18px; border-radius: 12px; border: 1px solid transparent; transition: .3s; }
-        .activity-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1f2933; font-size: 14px; }
-      
-      /* ================= SCAN PAGE SCOPED CSS ================= */
-.scan-page .scan-header { 
-  display: flex; 
-  gap: 15px; 
-  align-items: center; 
-}
+        *, *::before, *::after { box-sizing: border-box; }
 
-.scan-page .scan-card {
-  background: #111;
-  padding: 20px;
-  border-radius: 12px;
-}
+        body {
+          margin: 0;
+          font-family: 'DM Sans', sans-serif;
+          background: #020617;
+          color: white;
+          -webkit-font-smoothing: antialiased;
+        }
 
-.scan-page .scan-type-options {
-  display: flex;
-  gap: 15px;
-  margin-top: 15px;
-}
+        .app-shell {
+          min-height: 100vh;
+          display: flex;
+          background: #020617;
+        }
 
-.scan-page .scan-option {
-  flex: 1;
-  background: #1b1f2a;
-  padding: 15px;
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: center;
-  transition: 0.3s;
-}
+        /* SIDEBAR */
+        .sidebar {
+          width: 256px;
+          min-width: 256px;
+          background: #080f1e;
+          display: flex;
+          flex-direction: column;
+          border-right: 1px solid rgba(255,255,255,0.06);
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          overflow-y: auto;
+        }
 
-.scan-page .scan-option.active,
-.scan-page .scan-option:hover {
-  background: linear-gradient(135deg, #00f2fe, #4facfe);
-  color: black;
-}
+        .sidebar-header {
+          padding: 24px 20px 20px;
+          font-size: 17px;
+          font-weight: 700;
+          color: #00f2fe;
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          border-bottom: 1px solid rgba(255,255,255,0.06);
+          font-family: 'Space Grotesk', sans-serif;
+          letter-spacing: -0.3px;
+        }
 
-.scan-page .scan-form input,
-.scan-page .scan-form textarea {
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 10px;
-  background: #000;
-  border: 1px solid #1f2933;
-  color: white;
-  border-radius: 8px;
-}
+        .menu-section {
+          padding: 16px 12px;
+          flex: 1;
+        }
 
-.scan-page .scan-btn {
-  background: #00f2fe;
-  border: none;
-  padding: 12px;
-  width: 100%;
-  font-weight: 600;
-  border-radius: 10px;
-  cursor: pointer;
-}
-/* ================= REPORTS PAGE SCOPED CSS ================= */
-.reports-page .page-header {
-  margin-bottom: 20px;
-}
+        .menu-item {
+          padding: 10px 14px;
+          display: flex;
+          gap: 11px;
+          align-items: center;
+          cursor: pointer;
+          color: #94a3b8;
+          border-radius: 8px;
+          margin-bottom: 2px;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+          letter-spacing: 0.1px;
+          text-decoration: none; 
+        }
 
-.reports-page .metrics-header {
-  display: flex;
-  gap: 15px;
-}
+        .menu-item:hover {
+          background: rgba(255,255,255,0.05);
+          color: #e2e8f0;
+        }
 
-.reports-page .metric-box {
-  background: #111;
-  padding: 15px;
-  border-radius: 10px;
-}
+        .menu-item.active {
+          background: linear-gradient(135deg, rgba(0,242,254,0.12), rgba(79,172,254,0.08));
+          color: #00f2fe;
+          border: 1px solid rgba(0,242,254,0.15);
+        }
 
-.reports-page .report-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
+        .menu-item i {
+          width: 16px;
+          text-align: center;
+          font-size: 13px;
+        }
 
-.reports-page .report-card {
-  background: #111;
-  padding: 15px;
-  border-radius: 12px;
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 2fr 1fr;
-  gap: 10px;
-  align-items: center;
-}
+        .metrics-section {
+          padding: 16px 12px 12px;
+          border-top: 1px solid rgba(255,255,255,0.06);
+        }
 
-.reports-page .badge-type {
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-}
+        .metrics-section h4 {
+          color: rgba(255,255,255,0.3);
+          font-size: 10px;
+          font-weight: 700;
+          margin-bottom: 16px;
+          text-transform: uppercase;
+          letter-spacing: 1.5px;
+          padding: 0 6px;
+        }
 
-.reports-page .badge-type.web { background: #00f2fe; color: black; }
-.reports-page .badge-type.android { background: #4facfe; color: black; }
+        .metric-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 7px 6px;
+          border-radius: 6px;
+          margin-bottom: 2px;
+        }
 
-.reports-page .severity span {
-  display: block;
-  font-size: 12px;
-}
+        .metric-row:hover {
+          background: rgba(255,255,255,0.03);
+        }
 
-.reports-page .btn-report {
-  border: none;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
+        .profile-section {
+          padding: 12px;
+          border-top: 1px solid rgba(255,255,255,0.06);
+        }
 
-.reports-page .btn-report.view { background: #00f2fe; }
-.reports-page .btn-report.download { background: #1f2933; color: white; }
+        /* CONTENT AREA */
+        .right-panel {
+          flex: 1;
+          min-width: 0;
+          overflow-x: hidden;
+        }
 
+        /* GLOBAL SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
       `}</style>
 
-      <div className="d-flex">
-        <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
-        {renderPage()}
+      <div className="app-shell">
+        <Sidebar />
+        <div className="right-panel">
+          <Routes>
+          {/* 2. Public Route: The Auth Page now has its own URL */}
+          <Route 
+            path="/auth" 
+            element={!isLoggedIn ? <AuthPage setIsLoggedIn={setIsLoggedIn} /> : <Navigate to="/dashboard" />} 
+          />
+
+          {/* 3. Protected Routes: If not logged in, redirect to /auth */}
+          <Route path="/dashboard" element={isLoggedIn ? <Dashboard /> : <Navigate to="/auth" />} />
+          <Route path="/scan" element={isLoggedIn ? <ScanPage /> : <Navigate to="/auth" />} />
+          <Route path="/reports" element={isLoggedIn ? <ReportsPage /> : <Navigate to="/auth" />} />
+          <Route path="/reports/:id" element={isLoggedIn ? <ReportsPage /> : <Navigate to="/auth" />} />
+          <Route path="/vulnerability" element={isLoggedIn ? <VulnerabilityDB /> : <Navigate to="/auth" />} />
+          <Route path="/profile" element={isLoggedIn ? <ProfilePage setIsLoggedIn={setIsLoggedIn} /> : <Navigate to="/auth" />} />
+
+          {/* 4. Default Redirects */}
+          <Route path="/" element={<Navigate to={isLoggedIn ? "/dashboard" : "/auth"} />} />
+          <Route path="*" element={<Navigate to={isLoggedIn ? "/dashboard" : "/auth"} />} />
+        </Routes>
+        </div>
       </div>
+      <FloatingChatbot />
     </>
   );
 };

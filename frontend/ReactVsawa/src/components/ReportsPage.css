@@ -1,0 +1,285 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+.reports-page {
+  min-height: 100vh;
+  padding: 40px 40px 60px;
+  color: #ffffff;
+  background: linear-gradient(160deg, #02060f 0%, #030712 50%, #050508 100%);
+  font-family: 'DM Sans', sans-serif;
+  position: relative;
+}
+
+
+.reports-header {
+  position: relative;
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.reports-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: #f1f5f9;
+  letter-spacing: -0.5px;
+}
+
+.reports-header p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.reports-card {
+  position: relative;
+  background: rgba(8, 15, 30, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  padding: 28px 32px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.reports-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.reports-card-header h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reports-search-wrap {
+  position: relative;
+}
+
+.reports-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #475569;
+  pointer-events: none;
+}
+
+.reports-search {
+  background: #020617;
+  border: 1px solid rgba(255,255,255,0.08);
+  color: #f1f5f9;
+  padding: 10px 14px 10px 38px;
+  border-radius: 10px;
+  width: 260px;
+  outline: none;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.reports-search:focus {
+  border-color: #00f2fe;
+  box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.05);
+}
+
+/* TABLE STYLING */
+.reports-table { width: 100%; }
+
+.reports-table-head {
+  display: grid;
+  grid-template-columns: 2.7fr 1.25fr 1.05fr 1.15fr 0.9fr 0.9fr;
+  padding: 0 12px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.reports-table-head span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.reports-table-row {
+  display: grid;
+  grid-template-columns: 2.7fr 1.25fr 1.05fr 1.15fr 0.9fr 0.9fr;
+  align-items: center;
+  padding: 18px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: all 0.2s ease;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+
+.reports-table-row:hover {
+  background: rgba(0, 242, 254, 0.03);
+  transform: translateX(4px);
+}
+
+.scan-name-cell strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin-bottom: 4px;
+}
+
+.scan-name-cell span {
+  display: block;
+  font-size: 11px;
+  color: #475569;
+  font-family: 'JetBrains Mono', monospace;
+  word-break: break-all;
+}
+
+.reports-date {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.reports-vulns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.reports-vulns.has-vulns {
+  color: #f87171;
+}
+
+.badge-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 242, 254, 0.05);
+  color: #00f2fe;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(0, 242, 254, 0.15);
+  text-transform: uppercase;
+}
+
+.reports-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.reports-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-action-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 242, 254, 0.07);
+  border: 1px solid rgba(0, 242, 254, 0.22);
+  color: #00f2fe;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.report-action-btn:hover {
+  background: rgba(0, 242, 254, 0.14);
+  transform: translateY(-1px);
+}
+
+.report-unavailable {
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.reports-empty {
+  text-align: center;
+  padding: 80px 0;
+  color: #475569;
+}
+
+.reports-empty-text {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+/* ── Append these rules to your existing ReportsPage.css ── */
+
+.reports-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.reports-back-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+.pdf-view-btn,
+.pdf-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.pdf-view-btn {
+  background: rgba(0, 242, 254, 0.07);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  color: #00f2fe;
+}
+.pdf-view-btn:hover {
+  background: rgba(0, 242, 254, 0.14);
+}
+
+.pdf-download-btn {
+  background: linear-gradient(135deg, #00f2fe22, #4facfe22);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  color: #00f2fe;
+}
+.pdf-download-btn:hover {
+  background: linear-gradient(135deg, #00f2fe33, #4facfe33);
+}
+
+/* pulse animation for APK scanning progress bar */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
