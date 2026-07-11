@@ -21,10 +21,11 @@ from flask_jwt_extended import (
 )
 
 from werkzeug.utils import secure_filename
-from androguard.core.bytecodes.apk import APK
+from androguard.core.apk import APK
 import re
 
 from db import get_conn
+from rag.rag import get_cwe_context, is_ready as rag_is_ready
 
 
 def load_env_file(path: str) -> None:
@@ -81,6 +82,23 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 
 def now_iso():
     return datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+
+
+def migrate_ai_columns():
+    """Safely add ai_analysis columns to an existing DB without losing data."""
+    conn = get_conn()
+    try:
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(findings)").fetchall()}
+        if "ai_analysis" not in cols:
+            conn.execute("ALTER TABLE findings ADD COLUMN ai_analysis TEXT")
+        if "ai_analysis_at" not in cols:
+            conn.execute("ALTER TABLE findings ADD COLUMN ai_analysis_at TEXT")
+        conn.commit()
+    finally:
+        conn.close()
+
+
+migrate_ai_columns()
 
 
 def normalize_severity(zap_risk: str) -> str:
@@ -1247,9 +1265,367 @@ def get_findings(scan_id: int):
 
     return jsonify([dict(r) for r in rows]), 200
 
-@app.put("/api/auth/password")
+
+# ─── AI VULNERABILITY ANALYSIS (Gemini) ──────────────────────────────────────
+
+AI_ANALYSIS_FIELDS = [
+    "vulnerability_name", "severity", "plain_explanation", "technical_description",
+    "exploitation_method", "business_impact", "cvss_score", "exploitation_likelihood",
+    "priority_ranking", "recommended_fixes", "code_mitigation", "best_practices", "location",
+]
+
+_ai_analysis_rate_limit = {}
+
+
+def _gather_finding_context(conn, finding_id: int, user_id: int):
+    """Pulls everything we already know about a finding from the DB so the
+    model has real, grounded context instead of inventing details."""
+    row = conn.execute("""
+        SELECT f.*, s.user_id AS scan_user_id, t.target_id, ut.url AS target_url
+        FROM findings f
+        JOIN scans s ON s.scan_id = f.scan_id
+        LEFT JOIN targets t ON t.target_id = s.target_id
+        LEFT JOIN url_targets ut ON ut.target_id = t.target_id
+        WHERE f.finding_id = ? AND s.user_id = ?
+    """, (finding_id, user_id)).fetchone()
+    if not row:
+        return None
+
+    endpoints = conn.execute(
+        "SELECT method, path, status_code FROM affected_endpoints WHERE finding_id=?",
+        (finding_id,)
+    ).fetchall()
+
+    evidence = conn.execute(
+        "SELECT evidence_type, url, content FROM evidence WHERE finding_id=? LIMIT 3",
+        (finding_id,)
+    ).fetchall()
+
+    remediations = conn.execute(
+        "SELECT text FROM remediations WHERE finding_id=? LIMIT 3",
+        (finding_id,)
+    ).fetchall()
+
+    remediation = _finding_remediation(row)
+    description = _finding_description(row, remediation)
+
+    return {
+        "title": row["title"],
+        "severity": row["severity"],
+        "cvss_score": row["cvss_score"],
+        "cwe_id": row["cwe_id"],
+        "owasp_code": row["owasp_code"],
+        "description": (description or "")[:1500],
+        "existing_remediation": (remediation or "")[:800],
+        "target_url": row["target_url"],
+        "locations": [
+            f"{e['method'] or 'GET'} {e['path']}" + (f" (HTTP {e['status_code']})" if e["status_code"] else "")
+            for e in endpoints
+        ][:5],
+        "evidence_snippets": [str(e["content"])[:300] for e in evidence],
+        "raw_remediation_notes": [str(r["text"])[:300] for r in remediations],
+    }
+
+
+def _build_ai_analysis_prompt(ctx: dict, cwe_context: str = "") -> str:
+    locations_str = "; ".join(ctx["locations"]) if ctx["locations"] else (ctx["target_url"] or "Not specified")
+    evidence_str = "\n".join(ctx["evidence_snippets"]) if ctx["evidence_snippets"] else "None captured"
+    existing_fix_str = ctx["existing_remediation"] or "None provided by scanner"
+
+    # RAG context block — only included when retrieval found something
+    rag_block = ""
+    if cwe_context.strip():
+        rag_block = f"""
+AUTHORITATIVE CWE REFERENCE (from MITRE CWE database — use this to ground your technical_description, recommended_fixes, and best_practices fields with accurate, authoritative detail rather than relying on general knowledge):
+{cwe_context}
+"""
+
+    return f"""You are a senior application security engineer writing a vulnerability report section for a scan report tool. You will be given real scan data for ONE vulnerability finding. Use ONLY the facts given below — do not invent specifics (no fake URLs, parameter names, or company names) that are not present in the data.
+
+SCAN DATA:
+- Vulnerability title: {ctx['title']}
+- Scanner-assigned severity: {ctx['severity']}
+- CVSS score from scanner: {ctx['cvss_score'] if ctx['cvss_score'] is not None else 'Not provided'}
+- CWE ID: {ctx['cwe_id'] if ctx['cwe_id'] else 'Not provided'}
+- OWASP/WASC code: {ctx['owasp_code'] if ctx['owasp_code'] else 'Not provided'}
+- Target: {ctx['target_url'] or 'Not specified'}
+- Affected location(s)/endpoint(s): {locations_str}
+- Scanner description: {ctx['description'] or 'Not provided'}
+- Evidence captured by scanner: {evidence_str}
+- Scanner's own suggested fix: {existing_fix_str}
+{rag_block}
+TASK:
+Produce a beginner-friendly AND technically accurate analysis of this single vulnerability. Respond with ONLY a single valid JSON object (no markdown fences, no commentary before or after) with EXACTLY these keys:
+
+{{
+  "vulnerability_name": "short clear name",
+  "severity": "Critical | High | Medium | Low (use scanner severity unless data clearly justifies otherwise)",
+  "plain_explanation": "2-4 sentences explaining the issue in plain English a non-technical person can understand, using an analogy if helpful",
+  "technical_description": "2-4 sentences with the precise technical detail a developer/security professional needs",
+  "exploitation_method": "concrete description of how an attacker would exploit this, step by step in prose, based on the evidence given",
+  "business_impact": "what could realistically happen to the business/users if this is exploited (data loss, downtime, compliance, reputation, etc.)",
+  "cvss_score": "use the provided score if given, else estimate a realistic score as a string like '7.5' and note '(estimated)'",
+  "exploitation_likelihood": "Low | Medium | High, with a 1-sentence justification",
+  "priority_ranking": "P1 | P2 | P3 | P4 (P1 = fix immediately) with a 1-sentence justification",
+  "recommended_fixes": "clear actionable remediation steps, prioritizing the scanner's own suggested fix if one was given",
+  "code_mitigation": "a short, concrete code-level example or pattern (in the most relevant language/framework you can infer, otherwise generic pseudocode) showing the fix",
+  "best_practices": "2-3 bullet-style sentences on how to prevent this class of vulnerability in future development",
+  "location": "{locations_str}"
+}}
+
+Use simple, clear language throughout but keep technical accuracy. Do not wrap the JSON in markdown code fences. Output JSON only."""
+
+def _extract_json_object(text: str) -> str:
+    """Strips markdown fences and grabs the outermost {...} block, since local
+    models sometimes add a sentence before/after the JSON despite instructions."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.lower().startswith("json"):
+            text = text[4:].strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return text[start:end + 1]
+    return text
+
+
+def _call_ollama_for_analysis(prompt: str) -> dict:
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    model = os.environ.get("OLLAMA_MODEL", "llama3.2")
+    timeout_sec = int(os.environ.get("OLLAMA_TIMEOUT_SEC", "300"))
+
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+        "format": "json",
+        "options": {
+            "temperature": 0.3,
+            "num_predict": 700,   # caps output length so CPU generation finishes faster
+        },
+    }
+
+    try:
+        resp = requests.post(f"{host}/api/generate", json=payload, timeout=timeout_sec)
+    except requests.exceptions.ConnectionError:
+        raise RuntimeError(
+            "Could not reach Ollama. Make sure it's installed and running "
+            "('ollama serve', and 'ollama pull " + model + "')."
+        )
+    except requests.exceptions.ReadTimeout:
+        raise RuntimeError(
+            f"Ollama took longer than {timeout_sec}s to respond. On CPU-only machines the "
+            "first request after starting Ollama is slow because it loads the model into "
+            "memory — try again, it should be faster the second time. You can also raise "
+            "OLLAMA_TIMEOUT_SEC in .env, or switch to a smaller model."
+        )
+
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Ollama error: {resp.text[:300]}")
+
+    data = resp.json() if resp.content else {}
+    text = (data.get("response") or "").strip()
+    if not text:
+        raise RuntimeError("Ollama returned an empty response")
+
+    parsed = json.loads(_extract_json_object(text))
+    for key in AI_ANALYSIS_FIELDS:
+        parsed.setdefault(key, "Not available")
+    return parsed
+
+
+def _call_gemini_for_analysis(prompt: str) -> dict:
+    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not api_key:
+        raise RuntimeError("API key not configured")
+
+    model = os.environ.get("GEMINI_ANALYSIS_MODEL") or os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+
+    payload = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.3,
+            "maxOutputTokens": 1500,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    resp = requests.post(url, json=payload, timeout=30)
+    data = resp.json() if resp.content else {}
+
+    if resp.status_code >= 400:
+        msg = (data.get("error") or {}).get("message", "Gemini API error")
+        raise RuntimeError(msg)
+
+    text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    # Strip accidental markdown fences just in case the model adds them.
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.lower().startswith("json"):
+            text = text[4:].strip()
+
+    parsed = json.loads(text)
+    # Guarantee all expected keys exist so the frontend never breaks.
+    for key in AI_ANALYSIS_FIELDS:
+        parsed.setdefault(key, "Not available")
+    return parsed
+
+
+def _call_ai_for_analysis(prompt: str) -> dict:
+    """Dispatches to the configured AI provider. Defaults to Ollama (free,
+    local, no API key, no rate limits) — set AI_PROVIDER=gemini in .env to
+    use the cloud fallback instead."""
+    provider = os.environ.get("AI_PROVIDER", "ollama").strip().lower()
+    if provider == "gemini":
+        return _call_gemini_for_analysis(prompt)
+    return _call_ollama_for_analysis(prompt)
+
+
+@app.post("/api/scans/<int:scan_id>/findings/<int:finding_id>/ai-analysis")
 @jwt_required()
-def change_password():
+def get_ai_analysis(scan_id: int, finding_id: int):
+    user_id = int(get_jwt_identity())
+    body = request.get_json(force=True, silent=True) or {}
+    force = bool(body.get("force"))
+
+    # light per-user rate limit so a buggy frontend can't burn through free quota
+    now = time.time()
+    last_call = _ai_analysis_rate_limit.get(user_id, 0)
+    if now - last_call < 2:
+        return jsonify({"error": "too many requests (wait 2 sec)"}), 429
+    _ai_analysis_rate_limit[user_id] = now
+
+    conn = get_conn()
+    try:
+        scan_check = conn.execute(
+            "SELECT 1 FROM scans WHERE scan_id=? AND user_id=?", (scan_id, user_id)
+        ).fetchone()
+        if not scan_check:
+            return jsonify({"error": "not found"}), 404
+
+        finding_row = conn.execute(
+            "SELECT ai_analysis FROM findings WHERE finding_id=? AND scan_id=?",
+            (finding_id, scan_id)
+        ).fetchone()
+        if not finding_row:
+            return jsonify({"error": "finding not found"}), 404
+
+        if finding_row["ai_analysis"] and not force:
+            try:
+                cached = json.loads(finding_row["ai_analysis"])
+                return jsonify({"analysis": cached, "cached": True, "rag_used": None, "cwe_retrieved": None}), 200
+            except Exception:
+                pass  # fall through and regenerate if cache is corrupt
+
+        ctx = _gather_finding_context(conn, finding_id, user_id)
+        if ctx is None:
+            return jsonify({"error": "finding not found"}), 404
+
+        # RAG: retrieve authoritative CWE reference text and inject into prompt
+        cwe_context = get_cwe_context(
+            cwe_id=ctx.get("cwe_id"),
+            fallback_text=f"{ctx['title']} {ctx['description']}"
+        )
+        rag_used = bool(cwe_context.strip())
+        prompt = _build_ai_analysis_prompt(ctx, cwe_context=cwe_context)
+
+        try:
+            analysis = _call_ai_for_analysis(prompt)
+        except Exception as e:
+            return jsonify({"error": f"AI analysis failed: {e}"}), 502
+
+        conn.execute(
+            "UPDATE findings SET ai_analysis=?, ai_analysis_at=? WHERE finding_id=?",
+            (json.dumps(analysis), now_iso(), finding_id)
+        )
+        conn.commit()
+
+        return jsonify({"analysis": analysis, "cached": False, "rag_used": rag_used, "cwe_retrieved": f"CWE-{ctx.get('cwe_id')}" if rag_used and ctx.get('cwe_id') else None}), 200
+    finally:
+        conn.close()
+
+
+@app.post("/api/scans/<int:scan_id>/ai-analysis/bulk")
+@jwt_required()
+def get_ai_analysis_bulk(scan_id: int):
+    """Generates (or returns cached) AI analysis for every finding in a scan.
+    Skips findings that already have a cached analysis unless force=true."""
+    user_id = int(get_jwt_identity())
+    body = request.get_json(force=True, silent=True) or {}
+    force = bool(body.get("force"))
+
+    conn = get_conn()
+    try:
+        scan_check = conn.execute(
+            "SELECT 1 FROM scans WHERE scan_id=? AND user_id=?", (scan_id, user_id)
+        ).fetchone()
+        if not scan_check:
+            return jsonify({"error": "not found"}), 404
+
+        rows = conn.execute(
+            "SELECT finding_id, ai_analysis FROM findings WHERE scan_id=? ORDER BY finding_no ASC",
+            (scan_id,)
+        ).fetchall()
+
+        results = {}
+        for row in rows:
+            fid = row["finding_id"]
+            if row["ai_analysis"] and not force:
+                try:
+                    results[fid] = json.loads(row["ai_analysis"])
+                    continue
+                except Exception:
+                    pass
+
+            ctx = _gather_finding_context(conn, fid, user_id)
+            if ctx is None:
+                continue
+
+            cwe_context = get_cwe_context(
+                cwe_id=ctx.get("cwe_id"),
+                fallback_text=f"{ctx['title']} {ctx['description']}"
+            )
+            prompt = _build_ai_analysis_prompt(ctx, cwe_context=cwe_context)
+            try:
+                analysis = _call_ai_for_analysis(prompt)
+            except Exception as e:
+                results[fid] = {"error": str(e)}
+                continue
+
+            conn.execute(
+                "UPDATE findings SET ai_analysis=?, ai_analysis_at=? WHERE finding_id=?",
+                (json.dumps(analysis), now_iso(), fid)
+            )
+            conn.commit()
+            results[fid] = analysis
+            if os.environ.get("AI_PROVIDER", "ollama").strip().lower() == "gemini":
+                time.sleep(1.2)  # stay comfortably under Gemini free-tier rate limits
+
+        return jsonify({"results": results}), 200
+    finally:
+        conn.close()
+
+
+@app.get("/api/rag/status")
+@jwt_required()
+def rag_status():
+    """Check if ChromaDB RAG index loaded correctly after Flask starts."""
+    from rag.rag import collection_count
+    count = collection_count()
+    ready = rag_is_ready()
+    return jsonify({
+        "rag_ready":        ready,
+        "chromadb_docs":    count,
+        "message": (
+            f"ChromaDB loaded — {count} CWE documents ready. AI analysis will use authoritative MITRE context."
+            if ready else
+            "ChromaDB not loaded. Run 'python rag/parse_cwe.py' then 'python rag/build_index.py', then restart Flask."
+        )
+    })
+
+
     user_id = int(get_jwt_identity())
     body = request.get_json(force=True, silent=True) or {}
     current_pw = body.get("current_password", "")

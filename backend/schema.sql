@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS findings (
   cwe_id       INTEGER,
   detected_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   raw_json     TEXT,
+  ai_analysis  TEXT,
+  ai_analysis_at TEXT,
   UNIQUE (scan_id, finding_no),
   FOREIGN KEY (scan_id) REFERENCES scans(scan_id) ON DELETE CASCADE
 );
